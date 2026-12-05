@@ -486,7 +486,7 @@ function CameraRig({ progress, mobile }) {
     const pos = V(s.pos), look = V(s.look)
     if (mobile) {
       // A tall, narrow screen sees less across, so step back from walls and rows.
-      if (s.id === 'outside') { pos.set(0, 1.6, 11.5); look.set(0, 2.9, 0) }
+      if (s.id === 'outside') { pos.set(0, 1.6, 11.5); look.set(0, 1.7, 0) }
       if (s.wall) pos.x = 0
       if (s.id === 'process') pos.z = -6.9
       if (s.id === 'contact') pos.z = -13.9

@@ -136,27 +136,12 @@ function Panel({ progress, at, span = 0.045, className = '', children }) {
 }
 
 function Hero({ ready }) {
-  const line = { hidden: { y: '110%' }, show: (i) => ({ y: '0%', transition: { duration: 1.1, ease: EASE, delay: 0.15 + i * 0.09 } }) }
   return (
-    <div className="hero-copy">
-      <h1>
-        {['Designing brands,', 'building the rest.'].map((t, i) => (
-          <span className="mask" key={t}>
-            <motion.span custom={i} variants={line} initial="hidden" animate={ready ? 'show' : 'hidden'}>
-              {i === 0 ? <>Designing <span className="accent">brands,</span></> : t}
-            </motion.span>
-          </span>
-        ))}
-      </h1>
-      <motion.p className="lede" initial={{ opacity: 0, y: 20 }} animate={ready ? { opacity: 1, y: 0 } : {}} transition={{ duration: 1, ease: EASE, delay: 0.6 }}>
-        I'm Dean, a brand designer and full-stack engineer in Lagos. Come inside and see how the studio works.
-      </motion.p>
-      <motion.button className="enter" onClick={() => goTo(stop('welcome'))} data-cursor="Enter"
-        initial={{ opacity: 0, y: 20 }} animate={ready ? { opacity: 1, y: 0 } : {}} transition={{ duration: 1, ease: EASE, delay: 0.75 }}>
-        <span className="enter-line"><motion.span animate={{ y: ['-100%', '100%'] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} /></span>
-        Scroll to open the door
-      </motion.button>
-    </div>
+    <motion.button className="enter" onClick={() => goTo(stop('welcome'))} data-cursor="Enter"
+      initial={{ opacity: 0, y: 20 }} animate={ready ? { opacity: 1, y: 0 } : {}} transition={{ duration: 1, ease: EASE, delay: 0.4 }}>
+      <span className="enter-line"><motion.span animate={{ y: ['-100%', '100%'] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} /></span>
+      Scroll to open the door
+    </motion.button>
   )
 }
 
