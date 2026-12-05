@@ -47,7 +47,7 @@ h2 { font-size:clamp(44px,7vw,108px); line-height:.95; letter-spacing:-.045em; f
 .ghost:hover { background:var(--ink); color:#fff; }
 
 /* hero */
-.hero { position:relative; min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:120px 0 80px; overflow:hidden; }
+.hero { position:relative; min-height:100vh; min-height:100svh; display:flex; flex-direction:column; justify-content:center; padding:120px 0 80px; overflow:hidden; }
 .hero-glow { position:absolute; inset:0; pointer-events:none; }
 .hero-in { position:relative; width:100%; }
 .eyebrow { display:inline-flex; align-items:center; gap:10px; font-size:15px; color:var(--muted); margin-bottom:32px; }
@@ -74,7 +74,7 @@ h1 .rot .em { letter-spacing:-.03em; padding-right:.08em; }
 
 /* process: horizontal scroll */
 .process { height:400vh; position:relative; }
-.sticky { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; justify-content:center; overflow:hidden; gap:40px; }
+.sticky { position:sticky; top:0; height:100vh; height:100svh; display:flex; flex-direction:column; justify-content:center; overflow:hidden; gap:40px; }
 .track { display:flex; gap:24px; padding:0 clamp(20px,4vw,56px); width:max-content; align-items:stretch; }
 .track-intro { width:min(86vw,560px); display:flex; flex-direction:column; justify-content:center; padding-right:40px; }
 .track-intro .sub { margin-top:24px; }
@@ -153,5 +153,21 @@ h1 .rot .em { letter-spacing:-.03em; padding-right:.08em; }
 }
 @media (max-width:600px) {
   .badge { display:none; }
+  .process { height:260vh; }
+  .sticky { gap:28px; }
+  .step { height:min(58svh,460px); padding:26px; }
+  .num { font-size:60px; }
+  .step-shape { width:72px; height:72px; }
+  .hero { padding:104px 0 72px; }
+  .hero-foot { margin-top:40px; }
+  .about { padding:88px 0 64px; }
+  .about-grid { margin-top:56px; gap:40px; }
+  .about-copy p { font-size:17px; }
+  .svc { margin-top:48px; }
+  .svc-row { padding:22px 0; }
+  .stats { margin-top:64px; gap:28px 16px; }
+  .contact-in { padding-top:88px; }
+  .mail { padding:16px 20px; font-size:19px; }
+  .foot { flex-direction:column; gap:6px; }
   .facts { grid-template-columns:1fr; }
 }
