@@ -24,12 +24,19 @@ function goTo(p) {
 
 /* ---------- chrome ---------- */
 
-function Loader({ onDone }) {
+function Loader({ onDone, sceneReady }) {
+  // Count to 90 on a timer, then hold until the house has rendered, then finish.
   const [n, setN] = useState(0)
+  const [counted, setCounted] = useState(false)
   useEffect(() => {
-    const c = animate(0, 100, { duration: 1.8, ease: [0.65, 0, 0.35, 1], onUpdate: (v) => setN(Math.round(v)), onComplete: () => setTimeout(onDone, 250) })
+    const c = animate(0, 90, { duration: 1.6, ease: [0.65, 0, 0.35, 1], onUpdate: (v) => setN(Math.round(v)), onComplete: () => setCounted(true) })
     return () => c.stop()
-  }, [onDone])
+  }, [])
+  useEffect(() => {
+    if (!counted || !sceneReady) return
+    const c = animate(90, 100, { duration: 0.4, onUpdate: (v) => setN(Math.round(v)), onComplete: () => setTimeout(onDone, 200) })
+    return () => c.stop()
+  }, [counted, sceneReady, onDone])
   return (
     <motion.div className="loader" exit={{ y: '-100%' }} transition={{ duration: 1, ease: CURTAIN }}>
       <motion.div className="loader-name" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
@@ -225,6 +232,7 @@ function Panels({ progress, ready }) {
 
 export default function App() {
   const [loading, setLoading] = useState(true)
+  const [sceneReady, setSceneReady] = useState(false)
   const mobile = useMedia('(max-width: 700px)')
   const { scrollYProgress } = useScroll()
   // One smoothed progress value drives the camera, the door and every panel, so they never drift apart.
@@ -234,11 +242,11 @@ export default function App() {
 
   return (
     <>
-      <AnimatePresence>{loading && <Loader key="l" onDone={() => setLoading(false)} />}</AnimatePresence>
+      <AnimatePresence>{loading && <Loader key="l" sceneReady={sceneReady} onDone={() => setLoading(false)} />}</AnimatePresence>
       <Cursor />
       <motion.div className="progress" style={{ scaleX: bar }} />
       <div className="stage">
-        <Suspense fallback={null}><House progress={progress} mobile={mobile} /></Suspense>
+        <Suspense fallback={null}><House progress={progress} mobile={mobile} onReady={() => setSceneReady(true)} /></Suspense>
       </div>
       <Nav ready={!loading} progress={progress} />
       <Panels progress={progress} ready={!loading} />
