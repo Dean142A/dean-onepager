@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
-  motion, AnimatePresence, animate, useAnimationFrame, useInView, useMotionValue,
-  useMotionValueEvent, useScroll, useSpring, useTransform, useVelocity,
+  motion, AnimatePresence, animate, useInView, useMotionValue,
+  useMotionValueEvent, useScroll, useSpring, useTransform,
 } from 'framer-motion'
 
 const EASE = [0.16, 1, 0.3, 1]
@@ -10,7 +10,6 @@ const EMAIL = 'hello@deanogude.xyz'
 
 /* ---------- small helpers ---------- */
 
-const wrap = (min, max, v) => { const r = max - min; return ((((v - min) % r) + r) % r) + min }
 
 // Words slide up out of a mask. Wrap a word in *asterisks* to set it in the italic serif.
 function Split({ text, delay = 0, play, className = '' }) {
@@ -67,16 +66,25 @@ function Magnetic({ children, strength = 0.35 }) {
   )
 }
 
-function Count({ to, suffix = '' }) {
+function Tilt({ children, className, max = 12 }) {
   const ref = useRef(null)
-  const inView = useInView(ref, { once: true })
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    if (!inView) return
-    const c = animate(0, to, { duration: 1.8, ease: EASE, onUpdate: (v) => setN(Math.round(v)) })
-    return () => c.stop()
-  }, [inView, to])
-  return <span ref={ref}>{n}{suffix}</span>
+  const rx = useSpring(0, { stiffness: 200, damping: 20 })
+  const ry = useSpring(0, { stiffness: 200, damping: 20 })
+  const gx = useMotionValue(50), gy = useMotionValue(50)
+  const shine = useTransform([gx, gy], ([a, b]) => `radial-gradient(circle at ${a}% ${b}%, rgba(255,255,255,.28), transparent 55%)`)
+  return (
+    <motion.div ref={ref} className={className} data-cursor=""
+      style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
+      onPointerMove={(e) => {
+        const r = ref.current.getBoundingClientRect()
+        const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height
+        ry.set((px - 0.5) * max * 2); rx.set(-(py - 0.5) * max * 2); gx.set(px * 100); gy.set(py * 100)
+      }}
+      onPointerLeave={() => { rx.set(0); ry.set(0) }}>
+      {children}
+      <motion.span className="shine" style={{ background: shine }} />
+    </motion.div>
+  )
 }
 
 /* ---------- chrome: loader, cursor, progress, nav ---------- */
@@ -181,23 +189,22 @@ function Nav({ ready }) {
 /* ---------- sections ---------- */
 
 const ROTATING = ['brands', 'interfaces', 'websites', 'servers']
+const Scene = lazy(() => import('./Scene.jsx'))
 
-function Badge() {
-  const text = 'Available for new projects · From Lagos to the world · '
-  return (
-    <motion.div className="badge" animate={{ rotate: 360 }} transition={{ duration: 18, ease: 'linear', repeat: Infinity }}>
-      <svg viewBox="0 0 200 200">
-        <defs><path id="circ" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" /></defs>
-        <text><textPath href="#circ">{text}</textPath></text>
-      </svg>
-      <motion.span className="badge-star" animate={{ rotate: -360 }} transition={{ duration: 18, ease: 'linear', repeat: Infinity }}>✦</motion.span>
-    </motion.div>
-  )
+function useMedia(q) {
+  const [m, setM] = useState(() => window.matchMedia(q).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(q), on = () => setM(mq.matches)
+    mq.addEventListener('change', on); return () => mq.removeEventListener('change', on)
+  }, [q])
+  return m
 }
 
 function Hero({ ready }) {
   const ref = useRef(null)
   const [i, setI] = useState(0)
+  const mobile = useMedia('(max-width: 700px)')
+  const inView = useInView(ref)
   useEffect(() => {
     if (!ready) return
     const t = setInterval(() => setI((v) => (v + 1) % ROTATING.length), 2600)
@@ -205,22 +212,19 @@ function Hero({ ready }) {
   }, [ready])
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const y = useTransform(scrollYProgress, [0, 1], [0, -220])
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0])
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.92])
-
-  const mx = useSpring(50, { stiffness: 50, damping: 20 })
-  const my = useSpring(40, { stiffness: 50, damping: 20 })
-  const glow = useTransform([mx, my], ([a, b]) => `radial-gradient(600px circle at ${a}% ${b}%, rgba(255,77,0,.16), transparent 60%)`)
+  const y = useTransform(scrollYProgress, [0, 1], [0, -180])
+  const opacity = useTransform(scrollYProgress, [0, 0.75], [1, 0])
+  const sceneY = useTransform(scrollYProgress, [0, 1], [0, 140])
+  const sceneO = useTransform(scrollYProgress, [0.3, 0.95], [1, 0])
 
   return (
-    <section ref={ref} className="hero" id="top"
-      onMouseMove={(e) => { const r = ref.current.getBoundingClientRect(); mx.set(((e.clientX - r.left) / r.width) * 100); my.set(((e.clientY - r.top) / r.height) * 100) }}>
-      <motion.div className="hero-glow" style={{ background: glow }} />
-      <motion.div className="wrap hero-in" style={{ y, opacity, scale }}>
-        <motion.div className="eyebrow" initial={{ opacity: 0, y: 20 }} animate={ready ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8, ease: EASE, delay: 0.1 }}>
-          <span className="dot" /> Brand designer &amp; full-stack engineer
-        </motion.div>
+    <section ref={ref} className="hero" id="top">
+      <motion.div className="scene-wrap" style={{ y: sceneY, opacity: sceneO }}>
+        <Suspense fallback={null}>
+          <Scene ready={ready} active={inView} mobile={mobile} eventSource={document.getElementById('root')} />
+        </Suspense>
+      </motion.div>
+      <motion.div className="wrap hero-in" style={{ y, opacity }}>
         <h1>
           <span className="line"><Split text="Designing" play={ready} delay={0.15} /></span>
           <span className="line rot">
@@ -238,46 +242,18 @@ function Hero({ ready }) {
         </h1>
         <div className="hero-foot">
           <motion.p className="lede" initial={{ opacity: 0, y: 24 }} animate={ready ? { opacity: 1, y: 0 } : {}} transition={{ duration: 1, ease: EASE, delay: 0.7 }}>
-            I'm Dean. One person owns the brand, the build and the hosting, so nothing gets lost between the idea and the launch.
+            I'm Dean, a brand designer and full-stack engineer in Lagos. One person owns the brand, the build and the hosting, so nothing gets lost between the idea and the launch.
           </motion.p>
           <motion.div className="cta" initial={{ opacity: 0, y: 24 }} animate={ready ? { opacity: 1, y: 0 } : {}} transition={{ duration: 1, ease: EASE, delay: 0.85 }}>
             <Magnetic><a className="pill big" href="#contact" data-cursor="Hi!">Start a project</a></Magnetic>
             <Magnetic><a className="ghost" href="https://deanogude.xyz/#work" data-cursor="Work">See the work ↗</a></Magnetic>
           </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={ready ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 1.2, ease: EASE, delay: 0.9 }}>
-            <Badge />
-          </motion.div>
         </div>
       </motion.div>
-      <motion.a href="#process" className="scroll-hint" data-cursor="" initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : {}} transition={{ delay: 1.4 }}>
-        Scroll <motion.span animate={{ y: [0, 6, 0] }} transition={{ duration: 1.6, repeat: Infinity }}>↓</motion.span>
-      </motion.a>
+      <motion.p className="hint" initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : {}} transition={{ delay: 2.2, duration: 1 }}>
+        {mobile ? 'Tap a shape to throw it.' : 'Move through the shapes. Click one to throw it.'}
+      </motion.p>
     </section>
-  )
-}
-
-const TAGS = ['Brand identity', 'UI/UX design', 'Web development', 'Cloud infrastructure', 'WordPress', 'VPS & DNS', 'Lagos', 'Remote']
-
-function Marquee({ base = -3, dark = false }) {
-  const baseX = useMotionValue(0)
-  const { scrollY } = useScroll()
-  const vel = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 })
-  const factor = useTransform(vel, [0, 1000], [0, 5], { clamp: false })
-  const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`)
-  const dir = useRef(1)
-  useAnimationFrame((_, delta) => {
-    let move = dir.current * base * (delta / 1000)
-    const f = factor.get()
-    if (f < 0) dir.current = -1
-    else if (f > 0) dir.current = 1
-    move += dir.current * move * f
-    baseX.set(baseX.get() + move)
-  })
-  const row = TAGS.map((t, i) => <span key={i} className="tag">{t}<i>✦</i></span>)
-  return (
-    <div className={`marquee ${dark ? 'dark' : ''}`}>
-      <motion.div className="marquee-row" style={{ x }}>{row}{row}</motion.div>
-    </div>
   )
 }
 
@@ -321,7 +297,6 @@ function Process() {
       <div className="sticky">
         <motion.div ref={track} className="track" style={{ x }}>
           <div className="track-intro">
-            <p className="kicker">( Process )</p>
             <h2><Split text="From first call to *live* *site.*" /></h2>
             <Reveal delay={0.3}><p className="sub">Four steps, one point of contact. Keep scrolling →</p></Reveal>
           </div>
@@ -364,7 +339,6 @@ function Services() {
       <div className="wrap">
         <div className="svc-head">
           <div>
-            <p className="kicker light">( Services )</p>
             <h2><Split text="What I *do.*" /></h2>
           </div>
           <Reveal delay={0.2}><p className="sub">For African SMEs competing in a digital-first market — brand to server, under one roof.</p></Reveal>
@@ -382,12 +356,6 @@ function Services() {
               <motion.span className="svc-arrow" animate={{ rotate: active === i ? 0 : -45, opacity: active === i ? 1 : 0.4 }}>→</motion.span>
             </motion.a>
           ))}
-        </div>
-        <div className="stats">
-          <Reveal><b><Count to={1} /></b><span>point of contact</span></Reveal>
-          <Reveal delay={0.1}><b><Count to={4} /></b><span>disciplines in-house</span></Reveal>
-          <Reveal delay={0.2}><b><Count to={0} /></b><span>handoffs lost</span></Reveal>
-          <Reveal delay={0.3}><b><Count to={100} suffix="%" /></b><span>yours after launch</span></Reveal>
         </div>
       </div>
       <motion.div className="preview" style={{ x, y }}>
@@ -444,12 +412,13 @@ function About() {
   return (
     <section ref={ref} id="about" className="about">
       <div className="wrap">
-        <p className="kicker">( About )</p>
         <ScrollText text="Launching a business online shouldn't mean juggling a designer, a developer and a hosting company who never talk to each other. Here the brand, the interface, the website and the server come from one person who understands all of them." />
         <div className="about-grid">
-          <motion.div className="about-card" style={{ y, rotate }} data-cursor="">
-            <div className="about-mono">D<span className="em">O</span></div>
-            <div className="about-card-foot"><span>Dean Ogude</span><span>Founder, Deao Studios</span></div>
+          <motion.div className="about-card-wrap" style={{ y, rotate }}>
+            <Tilt className="about-card">
+              <div className="about-mono">D<span className="em">O</span></div>
+              <div className="about-card-foot"><span>Dean Ogude</span><span>Founder, Deao Studios</span></div>
+            </Tilt>
           </motion.div>
           <div className="about-copy">
             <Reveal><p>I studied Computer Science at the Federal University of Petroleum Resources, Effurun, and that grounding still shapes how I design: I like to know exactly how something will be built before I draw it.</p></Reveal>
@@ -503,7 +472,6 @@ function Contact() {
             ))}
           </div>
         </div>
-        <Marquee base={2} dark />
         <footer className="wrap foot"><span>© 2026 Dean Ogude</span><span>Deao Studios, from Lagos to the world.</span></footer>
       </motion.div>
     </section>
@@ -523,7 +491,6 @@ export default function App() {
       <Nav ready={!loading} />
       <main>
         <Hero ready={!loading} />
-        <Marquee />
         <Process />
         <Services />
         <About />
